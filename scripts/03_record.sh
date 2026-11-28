@@ -4,10 +4,19 @@
 #   стрелка вправо — досрочно завершить эпизод (сохранить)
 #   стрелка влево  — перезаписать текущий эпизод (если неудачный)
 #   стрелка вниз   — досрочно закончить reset-фазу
-# Дозапись в существующий датасет: --resume=true
+# Дозапись в существующий датасет: RESUME=true ./scripts/03_record.sh
+# (repo_id и путь к датасету берутся из DATASET_RESUME_REPO_ID / DATASET_ROOT в configs/env.sh)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source configs/env.sh
+
+if [[ "${RESUME:-false}" == "true" ]]; then
+  REPO_ID="${DATASET_RESUME_REPO_ID}"
+  RESUME_ARGS=(--resume=true --dataset.root="${DATASET_ROOT}")
+else
+  REPO_ID="${DATASET_REPO_ID}"
+  RESUME_ARGS=(--resume=false)
+fi
 
 uv run lerobot-record \
   --robot.type=so101_follower \
@@ -17,7 +26,7 @@ uv run lerobot-record \
   --teleop.type=so101_leader \
   --teleop.port="${LEADER_PORT}" \
   --teleop.id="${LEADER_ID}" \
-  --dataset.repo_id="${DATASET_REPO_ID}" \
+  --dataset.repo_id="${REPO_ID}" \
   --dataset.single_task="${TASK}" \
   --dataset.num_episodes="${NUM_EPISODES}" \
   --dataset.fps="${FPS}" \
@@ -25,4 +34,5 @@ uv run lerobot-record \
   --dataset.reset_time_s="${RESET_TIME_S}" \
   --dataset.push_to_hub=true \
   --display_data=true \
-  --resume=false
+  "${RESUME_ARGS[@]}" \
+  --play_sounds=false

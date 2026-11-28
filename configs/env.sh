@@ -1,7 +1,7 @@
 # Общие настройки. Подставьте свои значения один раз — все скрипты читают их отсюда.
 
 # Hugging Face username (нужен для публикации датасета)
-HF_USER="luxvent"
+HF_USER="Luxvent"
 
 # Serial-порты (узнать: uv run lerobot-find-port)
 FOLLOWER_PORT="/dev/ttyACM1"
@@ -17,11 +17,18 @@ CAMERAS='{
 
 # Датасет. При дозаписи новых данных меняйте версию: v2, v3...
 DATASET_REPO_ID="${HF_USER}/so101_teabag_v1"
+
+# Дозапись (--resume): repo_id и локальный путь канонического датасета.
+# Датасет собран merge'ем из сессий ..._135032 (39 эп.) и ..._144637 (21 эп.).
+DATASET_RESUME_REPO_ID="${HF_USER}/so101_teabag_v1"
+DATASET_ROOT="${HOME}/.cache/huggingface/lerobot/luxvent/so101_teabag_v1"
 TASK="Pick up the tea bag and put it into the mug"
-NUM_EPISODES=60
+NUM_EPISODES=30
 FPS=30
 EPISODE_TIME_S=25
 RESET_TIME_S=10
 
 # Чекпоинт для оценки (создаётся скриптом 04_train.sh)
-POLICY_DIR="outputs/train/act_teabag/checkpoints/last/pretrained_model"
+#POLICY_DIR="outputs/train/act_teabag/checkpoints/015000/pretrained_model"
+POLICY_DIR="outputs/train/smolvla_teabag/checkpoints/last/pretrained_model"
+

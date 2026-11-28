@@ -15,8 +15,10 @@ uv run lerobot-rollout \
   --teleop.port="${LEADER_PORT}" \
   --teleop.id="${LEADER_ID}" \
   --policy.path="${POLICY_DIR}" \
-  --dataset.repo_id="${HF_USER}/eval_teabag" \
-  --dataset.num_episodes=10 \
+  --strategy.type=episodic \
+  --dataset.repo_id="${HF_USER}/rollout_teabag" \
+  --dataset.num_episodes=3 \
+  --dataset.fps="${FPS}" \
   --dataset.episode_time_s=30 \
   --dataset.reset_time_s="${RESET_TIME_S}" \
   --dataset.push_to_hub=false \
