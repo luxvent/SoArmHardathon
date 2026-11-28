@@ -8,7 +8,8 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "lerobot[core-scripts,feetech,smolvla,training]>=0.7.0",
+    "lerobot[core-scripts,feetech,pi,smolvla,training]>=0.7.0",
+    "peft>=0.22.0",
 ]
 
 [project.scripts]
@@ -17,3 +18,8 @@ soarmhardathon = "soarmhardathon:main"
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

@@ -6,20 +6,20 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source configs/env.sh
 
+# Лидер не подключается: после каждого эпизода follower сам возвращается в
+# позицию, зафиксированную при запуске скрипта (strategy.reset_to_initial_position=true,
+# включено по умолчанию). Поэтому ПЕРЕД запуском поставьте руку в стартовую позу.
 uv run lerobot-rollout \
   --robot.type=so101_follower \
   --robot.port="${FOLLOWER_PORT}" \
   --robot.id="${FOLLOWER_ID}" \
   --robot.cameras="${CAMERAS}" \
-  --teleop.type=so101_leader \
-  --teleop.port="${LEADER_PORT}" \
-  --teleop.id="${LEADER_ID}" \
   --policy.path="${POLICY_DIR}" \
   --strategy.type=episodic \
   --dataset.repo_id="${HF_USER}/rollout_teabag" \
-  --dataset.num_episodes=3 \
+  --dataset.num_episodes=4 \
   --dataset.fps="${FPS}" \
-  --dataset.episode_time_s=30 \
+  --dataset.episode_time_s=40 \
   --dataset.reset_time_s="${RESET_TIME_S}" \
   --dataset.push_to_hub=false \
   --display_data=true

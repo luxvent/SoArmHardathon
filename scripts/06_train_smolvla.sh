@@ -16,12 +16,12 @@ uv run lerobot-train \
   --policy.push_to_hub=false \
   --policy.freeze_vision_encoder=true \
   --policy.train_expert_only=true \
-  --output_dir=outputs/train/smolvla_teabag \
+  --output_dir=outputs/train/smolvla_teabag_v2 \
   --job_name=smolvla_teabag \
-  --batch_size=4 \
+  --batch_size=16 \
   --accelerator.gradient_accumulation.steps=2 \
   --steps=20000 \
-  --save_freq=3000 \
+  --save_freq=1000 \
   --num_workers=16 \
   --prefetch_factor=4 \
   --persistent_workers=true \

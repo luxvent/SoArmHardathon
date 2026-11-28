@@ -13,6 +13,8 @@ scripts/
   03_record.sh          # запись датасета
   04_train.sh           # обучение ACT
   05_eval.sh            # автономные эпизоды с политикой
+  05_eval_ema.sh        # то же + EMA-сглаживание действий (EMA_ALPHA в env.sh)
+  06_train_smolvla.sh   # обучение SmolVLA
 outputs/                # чекпоинты и логи обучения (создаётся автоматически)
 ```
 
