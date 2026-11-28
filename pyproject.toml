@@ -8,7 +8,10 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "bitsandbytes>=0.50.2",
+    "lerobot-camera-astra",
     "lerobot[core-scripts,feetech,pi,smolvla,training]>=0.7.0",
+    "openni>=2.3.0",
     "peft>=0.22.0",
 ]
 
@@ -23,3 +26,11 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.uv.workspace]
+members = [
+    "packages/lerobot_camera_astra",
+]
+
+[tool.uv.sources]
+lerobot-camera-astra = { workspace = true, editable = true }

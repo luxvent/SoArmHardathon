@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 source configs/env.sh
 
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+DATASET_REPO_ID="${HF_USER}/so101_teabag_v1"
 
 uv run lerobot-train \
   --dataset.repo_id="${DATASET_REPO_ID}" \
@@ -26,4 +27,6 @@ uv run lerobot-train \
   --prefetch_factor=4 \
   --persistent_workers=true \
   --accelerator.mixed_precision=bf16 \
-  --tf32=true
+  --tf32=true \
+  --resume=true \
+  --config_path=outputs/train/smolvla_teabag_v2/checkpoints/last/pretrained_model/train_config.json

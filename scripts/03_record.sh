@@ -34,5 +34,5 @@ uv run lerobot-record \
   --dataset.reset_time_s="${RESET_TIME_S}" \
   --dataset.push_to_hub=true \
   --display_data=true \
-  "${RESUME_ARGS[@]}" \
+"${RESUME_ARGS[@]}" \
   --play_sounds=false

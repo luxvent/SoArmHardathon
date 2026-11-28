@@ -9,6 +9,7 @@ source configs/env.sh
 
 uv run python -m soarmhardathon.eval_ema \
   --ema_alpha="${EMA_ALPHA:-0.3}" \
+  --gripper_snap="${GRIPPER_SNAP:-35}" \
   --robot.type=so101_follower \
   --robot.port="${FOLLOWER_PORT}" \
   --robot.id="${FOLLOWER_ID}" \
@@ -22,3 +23,4 @@ uv run python -m soarmhardathon.eval_ema \
   --dataset.reset_time_s="${RESET_TIME_S}" \
   --dataset.push_to_hub=false \
   --display_data=true
+
