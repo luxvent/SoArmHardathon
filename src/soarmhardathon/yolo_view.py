@@ -46,7 +46,7 @@ def main() -> None:
         default="/dev/video4",
         help="устройство камеры, например /dev/video4 или индекс 4 (front по умолчанию)",
     )
-    parser.add_argument("--model", default="best.pt", help="веса обученного YOLO .pt")
+    parser.add_argument("--model", default="weights/teabag/best.pt", help="веса обученного YOLO .pt")
     parser.add_argument("--conf", type=float, default=0.55, help="порог уверенности")
     parser.add_argument("--imgsz", type=int, default=640, help="размер изображения для YOLO")
     parser.add_argument("--device", default=None, help="cuda/cpu (по умолчанию — авто)")

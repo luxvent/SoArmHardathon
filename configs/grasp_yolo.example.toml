@@ -1,6 +1,6 @@
 # Скопируйте как grasp_yolo.toml и заполните по записи своего SO-101.
 # Путь к весам относительно этого TOML, камера и разрешение из configs/env.sh.
-weights = "../best.pt"
+weights = "../weights/teabag/best.pt"
 imgsz = 640
 confidence = 0.55
 camera = "front"

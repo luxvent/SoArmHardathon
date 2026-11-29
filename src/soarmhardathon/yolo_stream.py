@@ -29,7 +29,7 @@ class _DetectionWorker:
         self.conf = float(os.environ.get("SOARM_YOLO_CONF", "0.55"))
         self.imgsz = int(os.environ.get("SOARM_YOLO_IMGSZ", "640"))
         self.device = os.environ.get("SOARM_YOLO_DEVICE") or None
-        self.model_path = os.environ.get("SOARM_YOLO_MODEL", "best.pt")
+        self.model_path = os.environ.get("SOARM_YOLO_MODEL", "weights/teabag/best.pt")
         self._lock = threading.Lock()
         self._ready = threading.Event()
         self._stop = threading.Event()

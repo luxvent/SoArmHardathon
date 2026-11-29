@@ -70,7 +70,7 @@ class YoloTeabag:
 
     def __init__(
         self,
-        weights: str | Path = "best.pt",
+        weights: str | Path = "weights/teabag/best.pt",
         imgsz: int = 640,
         confidence: float = 0.55,
         device: str | None = None,
@@ -191,7 +191,7 @@ class YoloTeabag:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--weights", type=Path, default=Path("best.pt"))
+    parser.add_argument("--weights", type=Path, default=Path("weights/teabag/best.pt"))
     parser.add_argument("--source", type=Path, required=True, help="Image or video path")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--imgsz", type=int, default=640)

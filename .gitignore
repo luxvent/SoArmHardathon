@@ -4,3 +4,7 @@ __pycache__/
 /scripts/outputs/captured_images/
 /yolov8s-worldv2.pt
 /weights/clip/
+/best.pt
+/scripts/08_record_grasp_calibration.sh
+/src/soarmhardathon/train_labelstudio_yolo.py
+/tests/test_yolo_teabag.py
