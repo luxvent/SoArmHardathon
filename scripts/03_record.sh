@@ -9,6 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source configs/env.sh
+scripts/apply_camera_settings.sh
 
 if [[ "${RESUME:-false}" == "true" ]]; then
   REPO_ID="${DATASET_RESUME_REPO_ID}"
@@ -18,7 +19,7 @@ else
   RESUME_ARGS=(--resume=false)
 fi
 
-uv run lerobot-record \
+uv run python -m soarmhardathon.yolo_stream record \
   --robot.type=so101_follower \
   --robot.port="${FOLLOWER_PORT}" \
   --robot.id="${FOLLOWER_ID}" \
@@ -35,4 +36,4 @@ uv run lerobot-record \
   --dataset.push_to_hub=true \
   --display_data=true \
 "${RESUME_ARGS[@]}" \
-  --play_sounds=false
+  --play_sounds=true

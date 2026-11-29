@@ -13,6 +13,7 @@ dependencies = [
     "lerobot[core-scripts,feetech,pi,smolvla,training]>=0.7.0",
     "openni>=2.3.0",
     "peft>=0.22.0",
+    "ultralytics>=8.4.123",
 ]
 
 [project.scripts]
