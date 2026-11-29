@@ -1,0 +1,40 @@
+# Скопируйте как grasp_yolo.toml и заполните по записи своего SO-101.
+# Путь к весам относительно этого TOML, камера и разрешение из configs/env.sh.
+weights = "../outputs/yolo/weights/best.onnx"
+imgsz = 640
+confidence = 0.60
+camera = "front"
+frame_size = [640, 480]
+
+# Позиция клешни в [0, 100]. Значения сверить с вашим роботом.
+gripper_open = 65.0
+gripper_closed = 0.0
+trigger_gripper_min = 35.0
+
+# Градусы для суставов руки, пиксели исходного кадра для камеры.
+entry_radius = 5.0
+arrival_tolerance = 1.0
+max_joint_travel = 18.0
+joint_speed = 12.0
+stable_frames = 3
+stable_px = 5.0
+close_seconds = 0.4
+timeout = 8.0
+
+# Один блок на каждую из трёх вершин небольшой зоны подхвата.
+# pixels — центр bbox лежащего пакетика на исходном кадре.
+# hover, pick — shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll.
+[[samples]]
+pixels = []
+hover = []
+pick = []
+
+[[samples]]
+pixels = []
+hover = []
+pick = []
+
+[[samples]]
+pixels = []
+hover = []
+pick = []

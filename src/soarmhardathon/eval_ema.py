@@ -17,6 +17,7 @@
 """
 
 import logging
+from pathlib import Path
 import sys
 import threading
 
@@ -24,6 +25,7 @@ import torch
 
 from lerobot.cameras.opencv import OpenCVCameraConfig  # noqa: F401
 from lerobot.configs import parser
+from lerobot.inference import SyncInferenceConfig
 from lerobot.processor import (
     create_transition,
     policy_output_to_transition,
@@ -83,13 +85,18 @@ def wrap_engine_with_ema(
 
 
 def _pop_cli_float(name: str, default: float | None) -> float | None:
+    value = _pop_cli_option(name)
+    return float(value) if value is not None else default
+
+
+def _pop_cli_option(name: str) -> str | None:
     """Достать --<name>=... из argv, убрав его до парсера draccus."""
-    value = default
+    value = None
     rest = [sys.argv[0]]
     prefix = f"--{name}="
     for arg in sys.argv[1:]:
         if arg.startswith(prefix):
-            value = float(arg.split("=", 1)[1])
+            value = arg[len(prefix):]
         else:
             rest.append(arg)
     sys.argv = rest
@@ -103,8 +110,33 @@ def rollout(
     gripper_snap: float | None = None,
     gripper_index: int = -1,
     gripper_close: float = 0.0,
+    grasp_config: Path | None = None,
 ) -> None:
     init_logging(console_level=cfg.inference.log_level)
+
+    assist = None
+    if grasp_config is not None:
+        from soarmhardathon.grasp_assist import GraspAssist, GraspConfig, install_grasp_assist
+        from soarmhardathon.yolo_teabag import YoloTeabag
+
+        if (
+            cfg.robot is None
+            or cfg.robot.type != "so101_follower"
+            or not cfg.robot.use_degrees
+            or not isinstance(cfg.inference, SyncInferenceConfig)
+            or cfg.strategy.type != "episodic"
+            or cfg.teleop is not None
+            or cfg.interpolation_multiplier != 1
+        ):
+            raise ValueError("YOLO grasp requires SO-101 in degrees, sync, episodic, no teleop and interpolation=1")
+        if cfg.strategy.reset_to_initial_position or cfg.return_to_initial_position:
+            raise ValueError("YOLO grasp requires disabling automatic return at episode reset and shutdown")
+        calibration = GraspConfig.load(grasp_config)
+        camera = cfg.robot.cameras.get(calibration.camera)
+        if camera is None or (camera.width, camera.height) != calibration.frame_size:
+            raise ValueError("Камера и её разрешение должны совпадать с калибровкой YOLO grasp")
+        detector = YoloTeabag(calibration.weights, calibration.imgsz, calibration.confidence)
+        assist = GraspAssist(calibration, detector)
 
     if cfg.display_data:
         init_visualization(cfg.display_mode, session_name="rollout", ip=cfg.display_ip, port=cfg.display_port)
@@ -125,6 +157,8 @@ def rollout(
 
     strategy = create_strategy(cfg.strategy)
     try:
+        if assist is not None:
+            install_grasp_assist(ctx, assist)
         strategy.setup(ctx)
         strategy.run(ctx)
     except KeyboardInterrupt:
@@ -144,6 +178,7 @@ def main() -> None:
     register_third_party_plugins()
     ema_alpha = _pop_cli_float("ema_alpha", 0.3)
     gripper_snap = _pop_cli_float("gripper_snap", None)
+    grasp_config = _pop_cli_option("grasp_config")
     if gripper_snap is not None and gripper_snap <= 0:
         gripper_snap = None
     rollout(
@@ -151,6 +186,7 @@ def main() -> None:
         gripper_snap=gripper_snap,
         gripper_index=int(_pop_cli_float("gripper_index", -1) or -1),
         gripper_close=_pop_cli_float("gripper_close", 0.0) or 0.0,
+        grasp_config=Path(grasp_config) if grasp_config is not None else None,
     )
 
 
