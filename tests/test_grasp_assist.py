@@ -16,7 +16,7 @@ def config():
         hover=hover, pick=hover + [0, 0, 4, 0, 0], gripper_open=65, gripper_closed=0,
         trigger_gripper_min=35, entry_radius=5, arrival_tolerance=0.5, max_joint_travel=15,
         joint_speed=10, stable_frames=3, stable_px=4, close_seconds=0.25, timeout=4,
-        weights=Path("unused.onnx"), imgsz=640, confidence=0.6,
+        weights=Path("unused.pt"), imgsz=640, confidence=0.55,
     )
 
 

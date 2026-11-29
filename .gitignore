@@ -1,3 +1,6 @@
 /outputs/
 __pycache__/
 .pytest_cache/
+/scripts/outputs/captured_images/
+/yolov8s-worldv2.pt
+/weights/clip/

@@ -39,6 +39,9 @@ def prepare(args):
         names = [e.attrib['value'] for e in control.findall('Label')]
         if not names or len(set(names)) != len(names):
             raise ValueError('Missing or duplicate class names')
+        normalized_names = [re.sub(r'[^a-z0-9]', '', name.lower()) for name in names]
+        if normalized_names != ['teabag', 'mug']:
+            raise ValueError('Expected classes in order: 0: teabag, 1: mug')
         tasks = con.execute('SELECT id, data FROM task WHERE project_id=? ORDER BY id',
                             (project['id'],)).fetchall()
         records, skipped = [], 0
@@ -84,20 +87,34 @@ def prepare(args):
                 skipped += 1
                 continue
             seen[digest] = sorted(lines)
-            match = re.search(r'(file-\d+)_\d+', source.stem)
-            group = match.group(1) if match else str(task['id'])
+            episode_match = re.search(r'episode[-_](\d+)', source.stem, re.IGNORECASE)
+            video_match = re.search(r'(file-\d+)_\d+', source.stem)
+            episode_group = f'episode-{int(episode_match.group(1)):06d}' if episode_match else None
+            video_group = video_match.group(1) if video_match else None
             records.append(dict(task_id=task['id'], annotation_id=annotation['id'],
-                                source=str(source), group=group, lines=lines, sha256=digest))
+                                source=str(source), episode_group=episode_group,
+                                video_group=video_group, lines=lines, sha256=digest))
     if len(records) < 2:
         raise ValueError('Need at least two annotated images')
-    groups = sorted({r['group'] if args.split == 'video' else str(r['task_id']) for r in records})
+    if args.split == 'episode' and any(r['episode_group'] is None for r in records):
+        raise ValueError('Episode split requires source filenames containing episode-<index>; use sample first')
+    if args.split == 'video' and any(r['video_group'] is None for r in records):
+        raise ValueError('Video split requires source filenames containing file-<index>_<part>')
+    def split_group(record):
+        if args.split == 'episode':
+            return record['episode_group']
+        if args.split == 'video':
+            return record['video_group']
+        return str(record['task_id'])
+
+    groups = sorted({split_group(r) for r in records})
     if len(groups) < 2:
-        raise ValueError('Only one video group. Add another video or explicitly use --split random')
+        raise ValueError(f'Only one {args.split} group; add more source episodes')
     random.Random(args.seed).shuffle(groups)
     nval = max(1, min(len(groups)-1, round(len(groups)*args.val_fraction)))
     val_groups = set(groups[:nval])
     for record in records:
-        group = record['group'] if args.split == 'video' else str(record['task_id'])
+        group = split_group(record)
         record['split'] = 'val' if group in val_groups else 'train'
     for split in ('train', 'val'):
         classes = {int(line.split()[0]) for r in records if r['split'] == split for line in r['lines']}
@@ -128,6 +145,87 @@ def prepare(args):
     print(f'Exported {len(records)} images; skipped {skipped}; classes: {names}')
     print({s: sum(r['split'] == s for r in records) for s in ('train', 'val')})
     print(f'Dataset: {destination / "data.yaml"}')
+
+
+def sample(args):
+    """Export temporally spread camera frames with episode identity for Label Studio."""
+    import cv2
+    import numpy as np
+    from lerobot.datasets import LeRobotDataset
+
+    if not args.repo_id or not args.root:
+        raise ValueError('sample requires --repo-id and --root')
+    if args.episodes < 2 or args.frames_per_episode < 1:
+        raise ValueError('--episodes must be >= 2 and --frames-per-episode must be >= 1')
+    if not (args.root / 'meta' / 'info.json').is_file():
+        raise ValueError(f'Local LeRobot dataset not found at {args.root}')
+    if args.sample_dir is None:
+        raise ValueError('sample requires --sample-dir')
+    destination = args.sample_dir.resolve()
+    if destination.exists():
+        raise ValueError(f'Destination already exists: {destination}; choose a new --sample-dir')
+
+    dataset = LeRobotDataset(args.repo_id, root=args.root, download_videos=False, return_uint8=True)
+    image_key = f'observation.images.{args.camera}'
+    if image_key not in dataset.features:
+        raise ValueError(f'Camera {args.camera!r} is not present in the dataset')
+    eligible = [row for row in dataset.meta.episodes
+                if int(row['length']) >= args.frames_per_episode]
+    if len(eligible) < 2:
+        raise ValueError('Need at least two episodes long enough for the requested frame count')
+
+    rng = random.Random(args.seed)
+    selected = sorted(rng.sample(eligible, min(args.episodes, len(eligible))),
+                      key=lambda row: int(row['episode_index']))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix='.yolo-samples-', dir=destination.parent))
+    manifest = []
+    try:
+        images_dir = staging / 'images'
+        images_dir.mkdir(parents=True)
+        for episode in selected:
+            episode_index = int(episode['episode_index'])
+            start = int(episode['dataset_from_index'])
+            length = int(episode['length'])
+            for slot in range(args.frames_per_episode):
+                bin_start = slot * length // args.frames_per_episode
+                bin_end = (slot + 1) * length // args.frames_per_episode
+                frame_index = start + rng.randrange(bin_start, bin_end)
+                item = dataset[frame_index]
+                image = item[image_key]
+                if hasattr(image, 'detach'):
+                    image = image.detach().cpu().numpy()
+                image = np.asarray(image)
+                if image.dtype != np.uint8 or image.ndim != 3 or image.shape[0] != 3:
+                    raise ValueError(f'Frame {frame_index}: expected RGB uint8 image in C×H×W format')
+                rgb = np.moveaxis(image, 0, -1)
+                filename = f'episode-{episode_index:06d}_frame-{frame_index:08d}.jpg'
+                ok, encoded = cv2.imencode('.jpg', cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR),
+                                           [cv2.IMWRITE_JPEG_QUALITY, 95])
+                if not ok:
+                    raise RuntimeError(f'Could not encode frame {frame_index}')
+                (images_dir / filename).write_bytes(encoded.tobytes())
+                manifest.append({
+                    'filename': f'images/{filename}',
+                    'episode_index': episode_index,
+                    'frame_index': frame_index,
+                    'task': episode['tasks'][0] if episode['tasks'] else '',
+                })
+        (staging / 'manifest.json').write_text(json.dumps({
+            'repo_id': args.repo_id,
+            'camera': args.camera,
+            'seed': args.seed,
+            'episodes_requested': args.episodes,
+            'frames_per_episode': args.frames_per_episode,
+            'images': manifest,
+        }, indent=2))
+        staging.rename(destination)
+    except BaseException:
+        shutil.rmtree(staging)
+        raise
+    print(f'Exported {len(manifest)} frames from {len(selected)} episodes to {destination}')
+    print('Import the images/ folder into Label Studio and keep the original filenames.')
+    print(f'Manifest: {destination / "manifest.json"}')
 
 
 def preview_camera(model, args):
@@ -172,6 +270,9 @@ def preview_camera(model, args):
 
 
 def run(args):
+    if args.command == 'sample':
+        sample(args)
+        return
     if args.command in ('prepare', 'all'):
         prepare(args)
     if args.command == 'prepare':
@@ -210,12 +311,12 @@ def run(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('command', choices=['prepare', 'train', 'val', 'predict', 'camera', 'all'])
+    p.add_argument('command', choices=['sample', 'prepare', 'train', 'val', 'predict', 'camera', 'all'])
     p.add_argument('--ls-dir', type=Path, default=Path.home()/'.local/share/label-studio')
     p.add_argument('--project', default='Tea_bag3')
     p.add_argument('--dataset', type=Path, default=ROOT/'datasets/Tea_bag3_yolo')
     p.add_argument('--runs', type=Path, default=ROOT/'outputs/Tea_bag3_yolo')
-    p.add_argument('--split', choices=['video', 'random'], default='video')
+    p.add_argument('--split', choices=['episode', 'video', 'random'], default='episode')
     p.add_argument('--val-fraction', type=float, default=0.2)
     p.add_argument('--seed', type=int, default=42)
     p.add_argument('--model', default='yolo11n.pt')
@@ -227,7 +328,14 @@ def main():
     p.add_argument('--workers', type=int, default=4)
     p.add_argument('--device', default='cpu', help='cpu, 0, 0,1, mps, ...')
     p.add_argument('--source', help='Image, directory, video or camera index; defaults to validation images')
-    p.add_argument('--conf', type=float, default=0.25)
+    p.add_argument('--conf', type=float, default=0.55)
+    p.add_argument('--repo-id', help='LeRobot repository ID for the sample command')
+    p.add_argument('--root', type=Path, help='Local LeRobot dataset root for the sample command')
+    p.add_argument('--camera', default='front', help='Camera name to export (default: front)')
+    p.add_argument('--sample-dir', type=Path, help='New output directory for sampled Label Studio images')
+    p.add_argument('--episodes', type=int, default=30, help='Number of episodes to sample')
+    p.add_argument('--frames-per-episode', type=int, default=12,
+                   help='Evenly spread frames sampled from each selected episode')
     args = p.parse_args()
     if not 0 < args.val_fraction < 1:
         p.error('--val-fraction must be between 0 and 1')

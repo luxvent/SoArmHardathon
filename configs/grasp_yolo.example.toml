@@ -1,8 +1,8 @@
 # Скопируйте как grasp_yolo.toml и заполните по записи своего SO-101.
 # Путь к весам относительно этого TOML, камера и разрешение из configs/env.sh.
-weights = "../outputs/yolo/weights/best.onnx"
+weights = "../best.pt"
 imgsz = 640
-confidence = 0.60
+confidence = 0.55
 camera = "front"
 frame_size = [640, 480]
 

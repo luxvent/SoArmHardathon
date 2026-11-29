@@ -11,7 +11,8 @@ from typing import Any
 import cv2
 import numpy as np
 
-from soarmhardathon.yolo_view import DEFAULT_CLASSES, annotate, detect
+from soarmhardathon.yolo_teabag import YoloTeabag
+from soarmhardathon.yolo_view import annotate, detect
 
 logger = logging.getLogger(__name__)
 
@@ -25,15 +26,10 @@ COMMANDS = {
 
 class _DetectionWorker:
     def __init__(self) -> None:
-        self.classes = [
-            label.strip()
-            for label in os.environ.get("SOARM_YOLO_CLASSES", ",".join(DEFAULT_CLASSES)).split(",")
-            if label.strip()
-        ]
-        self.conf = float(os.environ.get("SOARM_YOLO_CONF", "0.015"))
+        self.conf = float(os.environ.get("SOARM_YOLO_CONF", "0.55"))
         self.imgsz = int(os.environ.get("SOARM_YOLO_IMGSZ", "640"))
         self.device = os.environ.get("SOARM_YOLO_DEVICE") or None
-        self.model_path = os.environ.get("SOARM_YOLO_MODEL", "yolov8s-worldv2.pt")
+        self.model_path = os.environ.get("SOARM_YOLO_MODEL", "best.pt")
         self._lock = threading.Lock()
         self._ready = threading.Event()
         self._stop = threading.Event()
@@ -70,11 +66,13 @@ class _DetectionWorker:
 
     def _run(self) -> None:
         try:
-            from ultralytics import YOLO
-
-            model = YOLO(self.model_path)
-            model.set_classes(self.classes)
-            logger.info("YOLO overlay enabled for cameras; classes: %s", self.classes)
+            model = YoloTeabag(
+                self.model_path,
+                imgsz=self.imgsz,
+                confidence=self.conf,
+                device=self.device,
+            )
+            logger.info("YOLO overlay enabled for cameras using %s", self.model_path)
             while not self._stop.is_set():
                 self._ready.wait()
                 self._ready.clear()
@@ -111,6 +109,8 @@ def _annotate_observation(observation: dict[str, Any] | None, worker: _Detection
     frames: dict[str, np.ndarray] = {}
     converted: dict[str, tuple[np.ndarray, bool]] = {}
     for key, value in observation.items():
+        if key != "front" and not key.endswith(".front"):
+            continue
         image = _image_as_bgr(value)
         if image is not None:
             converted[key] = image
