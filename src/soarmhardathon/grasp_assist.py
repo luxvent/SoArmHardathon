@@ -40,9 +40,13 @@ class GraspConfig:
     @classmethod
     def load(cls, path: Path) -> "GraspConfig":
         with path.open("rb") as file:
-            values = tomllib.load(file)
+            return cls.from_values(tomllib.load(file), path.parent)
+
+    @classmethod
+    def from_values(cls, values: dict, base_dir: Path) -> "GraspConfig":
+        values = values.copy()
         samples = values.pop("samples", ())
-        values["weights"] = path.parent / values["weights"]
+        values["weights"] = base_dir / values["weights"]
         values["frame_size"] = tuple(values["frame_size"])
         for key in ("pixels", "hover", "pick"):
             values[key] = np.array([sample[key] for sample in samples], dtype=float)
