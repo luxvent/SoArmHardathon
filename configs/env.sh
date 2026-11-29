@@ -47,15 +47,16 @@ RESET_TIME_S=5
 #POLICY_DIR="outputs/train/smolvla_teabag_dima/020000/pretrained_model"
 #POLICY_DIR="outputs/train/smolvla_dima_teabag/020000/pretrained_model"
 POLICY_DIR="outputs/train/smolvla_teabag_v3_batch24/checkpoints/035000/pretrained_model"
+#POLICY_DIR="outputs/train/smolvla_teabag_v3_1/checkpoints/last/pretrained_model"
 #POLICY_DIR="outputs/train/smolvla_teabag_v2/checkpoints/last/pretrained_model"
 #POLICY_DIR="outputs/train/act_dima/040000/pretrained_model"
 # Коэффициент EMA-сглаживания действий для 05_eval_ema.sh (0..1]
-EMA_ALPHA=1
+EMA_ALPHA=0.3
 
 # Дожим клешни для 05_eval_ema.sh: если политика просит закрыть клешню сильнее
 # этого порога (клешня: 0 = закрыта, ~71 = открыта), действие заменяется на
 # полное закрытие. 0 = выключено.
-GRIPPER_SNAP=10
+GRIPPER_SNAP=0
 
 # Скорость руки на eval (05_eval_ema.sh):
 # EVAL_FPS — частота исполнения действий. Датасет записан на FPS=30; значения
